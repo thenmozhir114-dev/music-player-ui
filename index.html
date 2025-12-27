@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>GreenBeat Player</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:#0b0f0c;
+    color:#1db954;
+}
+.container{
+    display:flex;
+    height:100vh;
+}
+
+/* SONG LIST */
+.sidebar{
+    width:35%;
+    background:#111;
+    padding:20px;
+    overflow-y:auto;
+}
+.search{
+    width:100%;
+    padding:10px;
+    border-radius:20px;
+    border:none;
+    outline:none;
+    margin-bottom:15px;
+}
+.song{
+    display:flex;
+    align-items:center;
+    padding:10px;
+    border-radius:10px;
+    cursor:pointer;
+}
+.song:hover{background:#1a1a1a;}
+.song img{
+    width:50px;
+    height:50px;
+    border-radius:8px;
+    margin-right:10px;
+}
+.song-title{font-size:14px;color:#1db954;}
+.song-artist{font-size:12px;color:#aaa;}
+
+/* PLAYER */
+.player{
+    width:65%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-start;
+    padding-top:40px;
+}
+.player img{
+    width:260px;
+    height:260px;
+    border-radius:15px;
+}
+.controls button{
+    background:#1db954;
+    border:none;
+    color:black;
+    font-size:16px;
+    padding:12px 18px;
+    margin:10px;
+    border-radius:50%;
+    cursor:pointer;
+}
+.like-btn{
+    background:none;
+    border:none;
+    font-size:26px;
+    cursor:pointer;
+    color:#555;
+}
+.like-btn.liked{color:#1db954;}
+
+/* LYRICS */
+.lyrics{
+    margin-top:20px;
+    background:#111;
+    padding:15px;
+    width:70%;
+    border-radius:10px;
+    max-height:200px;
+    overflow-y:auto;
+}
+.lyrics h3{text-align:center;margin-bottom:10px;}
+.lyrics p{
+    text-align:center;
+    font-size:14px;
+    color:#aaa;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- LEFT LIST -->
+<div class="sidebar">
+<input type="text" class="search" placeholder="Search songs..." onkeyup="searchSongs()">
+<div id="songList"></div>
+</div>
+
+<!-- PLAYER -->
+<div class="player">
+<img id="cover" src="music 2.avif">
+<h2 id="title">Select a song</h2>
+<p id="artist">---</p>
+
+<button class="like-btn" id="likeBtn" onclick="toggleLike()">♥</button>
+
+<audio id="audio"></audio>
+
+<div class="controls">
+<button onclick="prevSong()">⏮</button>
+<button onclick="playPause()">▶</button>
+<button onclick="nextSong()">⏭</button>
+</div>
+
+<!-- LYRICS SHOWN BY DEFAULT -->
+<div class="lyrics">
+<h3>Lyrics</h3>
+<p id="lyricsText">Select a song to view lyrics</p>
+</div>
+</div>
+
+</div>
+
+<script>
+const songs=[
+{title:"Night Drive",artist:"Synth X",src:"songs/song1.mp3",img:"music 2.avif",lyrics:"Driving through the night...\nLights passing by..."},
+{title:"Ocean Flow",artist:"Wave",src:"songs/song2.mp3",img:"music 2.avif",lyrics:"Waves in slow motion...\nPeace in my soul..."},
+{title:"Dark Pulse",artist:"Neon",src:"songs/song3.mp3",img:"music 2.avif",lyrics:"Heartbeat in the dark..."},
+{title:"Moonlight",artist:"Sky",src:"songs/song4.mp3",img:"music 2.avif",lyrics:"Under the moonlight..."},
+{title:"Bass Drop",artist:"LowFreq",src:"songs/song5.mp3",img:"music 2.avif",lyrics:"Feel the bass drop..."},
+{title:"Green Energy",artist:"Vibe",src:"songs/song6.mp3",img:"music 2.avif",lyrics:"Energy flows inside..."},
+{title:"Silent Road",artist:"Echo",src:"songs/song7.mp3",img:"music 2.avif",lyrics:"Walking alone..."},
+{title:"Midnight City",artist:"Urban",src:"songs/song8.mp3",img:"music 2.avif",lyrics:"City lights glow..."},
+{title:"Dreamer",artist:"Nova",src:"songs/song9.mp3",img:"music 2.avif",lyrics:"Dreams feel real..."},
+{title:"Night Sky",artist:"Star",src:"songs/song10.mp3",img:"music 2.avif",lyrics:"Stars above me..."},
+{title:"Shadow Beat",artist:"Pulse",src:"songs/song11.mp3",img:"music 2.avif",lyrics:"Shadows move fast..."},
+{title:"Electric Soul",artist:"Spark",src:"songs/song12.mp3",img:"music 2.avif",lyrics:"Electric feelings..."},
+{title:"Chill Zone",artist:"Relax",src:"songs/song13.mp3",img:"music 2.avif",lyrics:"Take it slow..."},
+{title:"Deep Focus",artist:"Zen",src:"songs/song14.mp3",img:"music 2.avif",lyrics:"Mind is calm..."},
+{title:"Lost City",artist:"Myst",src:"songs/song15.mp3",img:"music 2.avif",lyrics:"Lost but free..."},
+{title:"Golden Hour",artist:"Sunset",src:"songs/song16.mp3",img:"music 2.avif",lyrics:"Golden skies..."},
+{title:"Dark Horizon",artist:"Edge",src:"songs/song17.mp3",img:"music 2.avif",lyrics:"Beyond the edge..."},
+{title:"Echo Night",artist:"Reverb",src:"songs/song18.mp3",img:"music 2.avif",lyrics:"Echoes remain..."},
+{title:"Smooth Ride",artist:"Cruise",src:"songs/song19.mp3",img:"music 2.avif",lyrics:"Smooth ride ahead..."},
+{title:"Final Wave",artist:"EndBeat",src:"songs/song20.mp3",img:"music 2.avif",lyrics:"Last wave hits..."}
+];
+
+let current=0;
+let liked={};
+const audio=document.getElementById("audio");
+
+function loadSongs(){
+const list=document.getElementById("songList");
+songs.forEach((s,i)=>{
+list.innerHTML+=`
+<div class="song" onclick="playSong(${i})">
+<img src="${s.img}">
+<div>
+<div class="song-title">${s.title}</div>
+<div class="song-artist">${s.artist}</div>
+</div>
+</div>`;
+});
+}
+
+function playSong(i){
+current=i;
+audio.src=songs[i].src;
+audio.play();
+document.getElementById("cover").src=songs[i].img;
+document.getElementById("title").innerText=songs[i].title;
+document.getElementById("artist").innerText=songs[i].artist;
+document.getElementById("lyricsText").innerText=songs[i].lyrics;
+updateLike();
+}
+
+function playPause(){audio.paused?audio.play():audio.pause();}
+function nextSong(){playSong((current+1)%songs.length);}
+function prevSong(){playSong((current-1+songs.length)%songs.length);}
+
+function toggleLike(){
+liked[current]=!liked[current];
+updateLike();
+}
+function updateLike(){
+const btn=document.getElementById("likeBtn");
+liked[current]?btn.classList.add("liked"):btn.classList.remove("liked");
+}
+
+function searchSongs(){
+const q=document.querySelector(".search").value.toLowerCase();
+document.querySelectorAll(".song").forEach(s=>{
+s.style.display=s.innerText.toLowerCase().includes(q)?"flex":"none";
+});
+}
+
+loadSongs();
+</script>
+
+</body>
+</html>
